@@ -1,0 +1,237 @@
+=== FILE: MIDI_CV_Modulator_RC01e.ino ===
+<<<<<<< SEARCH
+void pressScreenButton(ScreenState s) {
+  uint8_t page = 0;
+  if (s == SCREEN_SYSTEM || s == SCREEN_SONG) {
+    page = 0;
+  } else {
+    if (currentScreen == s) {
+      page = (currentPage + 1) % 4;
+    } else {
+=======
+void pressScreenButton(ScreenState s) {
+  uint8_t page = 0;
+  uint8_t maxPages = (s == SCREEN_STEPSEQ) ? SEQ_COUNT : 4;
+  if (s == SCREEN_SYSTEM || s == SCREEN_SONG) {
+    page = 0;
+  } else {
+    if (currentScreen == s) {
+      page = (currentPage + 1) % maxPages;
+    } else {
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+  bool onSeqModal = (currentScreen == SCREEN_STEPSEQ)
+                  && (seqDelConfirm || seqCopyMode || seqShiftMode || seqInitConfirm ||
+                      drumBtn9Open || drumTrnspOpen || drumTrnspPatOpen || drumNameOpen ||
+=======
+  bool onSeqModal = (currentScreen == SCREEN_STEPSEQ)
+                  && (seqDelConfirm || seqCopyMode || seqShiftMode || seqInitConfirm || seqTranspMode ||
+                      drumBtn9Open || drumTrnspOpen || drumTrnspPatOpen || drumNameOpen ||
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+  seqShiftMode = false;
+  seqInitConfirm = false;
+  drumBtn9Open = false;
+=======
+  seqShiftMode = false;
+  seqInitConfirm = false;
+  seqTranspMode = false;
+  drumBtn9Open = false;
+>>>>>>> REPLACE
+
+=== FILE: PatchStorage.h ===
+<<<<<<< SEARCH
+  char path[20];
+  makePatchPath(path, sizeof(path), b, p);
+  fillPatchFromCurrent(ioPatch);
+
+  char tmpPath[28];
+  snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path);
+  File f = LittleFS.open(tmpPath, "w");
+  if (!f) {
+    return false;
+  }
+  size_t w = f.write((const uint8_t*)&ioPatch, sizeof(PatchData));
+  f.close();
+  if (w != sizeof(PatchData)) {
+    LittleFS.remove(tmpPath);
+    return false;
+  }
+=======
+  const int PLEN = 20;
+  const int TPLEN = 28;
+  char path[PLEN];
+  makePatchPath(path, sizeof(path), b, p);
+
+  char tmpPath[TPLEN];
+  snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path);
+  File f = LittleFS.open(tmpPath, "w");
+  if (!f) {
+    return false;
+  }
+  bool ok = streamWritePatch(f);
+  f.close();
+  if (!ok) {
+    LittleFS.remove(tmpPath);
+    return false;
+  }
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+  char path[20];
+  makePatchPath(path, sizeof(path), b, p);
+  File f = LittleFS.open(path, "r");
+  if (!f) {
+    resetAllToPatchDefaults();
+    curBank = b;
+    curPatch = p;
+    updatePatchBanner();
+    return false;
+  }
+  size_t r = f.read((uint8_t*)&ioPatch, sizeof(PatchData));
+  f.close();
+
+  uint32_t crc = calcCRC32((const uint8_t*)&ioPatch, sizeof(PatchData) - sizeof(uint32_t));
+  bool validMagic = (ioPatch.magic == PATCH_MAGIC || ioPatch.magic == PATCH_MAGIC_PAT4);
+  if (r != sizeof(PatchData) || !validMagic || ioPatch.crc != crc) {
+    resetAllToPatchDefaults();
+    curBank = b;
+    curPatch = p;
+    updatePatchBanner();
+    return false;
+  }
+
+  applyPatchToCurrent(ioPatch);
+=======
+  const int PLEN = 20;
+  char path[PLEN];
+  makePatchPath(path, sizeof(path), b, p);
+  File f = LittleFS.open(path, "r");
+  if (!f) {
+    resetAllToPatchDefaults();
+    curBank = b;
+    curPatch = p;
+    updatePatchBanner();
+    return false;
+  }
+  uint32_t magic = 0;
+  bool ok = verifyPatchFileCRC(f, magic) && streamLoadVerifiedPatch(f, magic);
+  f.close();
+  if (!ok) {
+    resetAllToPatchDefaults();
+    curBank = b;
+    curPatch = p;
+    updatePatchBanner();
+    return false;
+  }
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    char path[20];
+    makePatchPath(path, sizeof(path), aLoadBank, aLoadPatch);
+    aLoadFile = LittleFS.open(path, "r");
+    if (!aLoadFile) {
+      finishAsyncLoad(false);
+      return;
+    }
+    aLoadOffset = 0;
+    aLoadState = ALOAD_READING;
+    return;
+  }
+
+  if (aLoadState == ALOAD_READING) {
+    const size_t CHUNK_SIZE = 256;
+    size_t total = sizeof(PatchData);
+    size_t rem = total - aLoadOffset;
+    size_t toRead = (rem > CHUNK_SIZE) ? CHUNK_SIZE : rem;
+
+    uint8_t* dst = ((uint8_t*)&ioPatch) + aLoadOffset;
+    size_t r = aLoadFile.read(dst, toRead);
+    if (r != toRead) {
+      finishAsyncLoad(false);
+      return;
+    }
+    aLoadOffset += r;
+
+    if (aLoadOffset >= total) {
+      aLoadFile.close();
+      aLoadState = ALOAD_APPLY;
+    }
+    return;
+  }
+
+  if (aLoadState == ALOAD_APPLY) {
+    uint32_t crc = calcCRC32((const uint8_t*)&ioPatch, sizeof(PatchData) - sizeof(uint32_t));
+    bool validMagic = (ioPatch.magic == PATCH_MAGIC || ioPatch.magic == PATCH_MAGIC_PAT4);
+    if (!validMagic || ioPatch.crc != crc) {
+      finishAsyncLoad(false);
+      return;
+    }
+
+    applyPatchToCurrent(ioPatch);
+    curBank = aLoadBank;
+    curPatch = aLoadPatch;
+    updatePatchBanner();
+    finishAsyncLoad(true);
+  }
+=======
+    const int PLEN = 20;
+    char path[PLEN];
+    makePatchPath(path, sizeof(path), aLoadBank, aLoadPatch);
+    aLoadFile = LittleFS.open(path, "r");
+    if (!aLoadFile || aLoadFile.size() < 8) {
+      finishAsyncLoad(false);
+      return;
+    }
+    if (aLoadFile.read((uint8_t*)&aLoadMagic, 4) != 4) {
+      finishAsyncLoad(false);
+      return;
+    }
+    if (aLoadMagic != PATCH_MAGIC && aLoadMagic != PATCH_MAGIC_PAT5 && aLoadMagic != PATCH_MAGIC_PAT4) {
+      finishAsyncLoad(false);
+      return;
+    }
+    aLoadFile.seek(0);
+    aLoadTotal = aLoadFile.size() - 4;
+    aLoadOffset = 0;
+    aLoadCrc = 0xFFFFFFFFUL;
+    aLoadState = ALOAD_READING;
+    return;
+  }
+
+  if (aLoadState == ALOAD_READING) {
+    const size_t CHUNK_SIZE = 256;
+    uint8_t chunk[CHUNK_SIZE];
+    size_t rem = aLoadTotal - aLoadOffset;
+    size_t toRead = (rem > CHUNK_SIZE) ? CHUNK_SIZE : rem;
+
+    if (aLoadFile.read(chunk, toRead) != toRead) {
+      finishAsyncLoad(false);
+      return;
+    }
+    aLoadCrc = updateCRC32(aLoadCrc, chunk, toRead);
+    aLoadOffset += toRead;
+
+    if (aLoadOffset >= aLoadTotal) {
+      uint32_t fileCrc = 0;
+      if (aLoadFile.read((uint8_t*)&fileCrc, 4) != 4 || (~aLoadCrc) != fileCrc) {
+        finishAsyncLoad(false);
+        return;
+      }
+      aLoadFile.seek(0);
+      aLoadState = ALOAD_APPLY;
+    }
+    return;
+  }
+
+  if (aLoadState == ALOAD_APPLY) {
+    bool ok = streamLoadVerifiedPatch(aLoadFile, aLoadMagic);
+    aLoadFile.close();
+    if (!ok) {
+      finishAsyncLoad(false);
+      return;
+    }
+    curBank = aLoadBank;
+    curPatch = aLoadPatch;
+    updatePatchBanner();
+    finishAsyncLoad(true);
+  }
+>>>>>>> REPLACE
